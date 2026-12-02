@@ -1,6 +1,6 @@
 //! Typed access requests, authorization decisions, and optional policy evaluation.
 
-use std::future::Future;
+use std::error;
 
 use crate::Principal;
 
@@ -36,24 +36,9 @@ pub enum PolicyEffect {
 
 /// A borrowed principal-action-resource-context access request.
 ///
-/// The action must belong to the resource's vocabulary:
-///
-/// ```compile_fail
-/// use upwell_security_core::{AuthorizationRequest, Principal, Resource};
-///
-/// struct User(u64);
-/// impl Principal for User {
-///     type Id = u64;
-///     fn id(&self) -> &u64 { &self.0 }
-/// }
-/// struct Document;
-/// enum DocumentAction { Read }
-/// impl Resource for Document {
-///     type Action = DocumentAction;
-/// }
-/// enum AccountAction { Delete }
-/// let request = AuthorizationRequest::new(&User(1), &AccountAction::Delete, &Document, &());
-/// ```
+/// The action must belong to the resource's vocabulary: a request pairing a
+/// resource with another resource's action does not compile. The request only
+/// holds references, so it is `Copy` and can be handed to several policies.
 #[derive(Debug)]
 #[non_exhaustive]
 pub struct AuthorizationRequest<'a, P, R, C>
@@ -90,6 +75,25 @@ where
     }
 }
 
+impl<P, R, C> Clone for AuthorizationRequest<'_, P, R, C>
+where
+    P: Principal + ?Sized,
+    R: Resource + ?Sized,
+    C: Sync + ?Sized,
+{
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<P, R, C> Copy for AuthorizationRequest<'_, P, R, C>
+where
+    P: Principal + ?Sized,
+    R: Resource + ?Sized,
+    C: Sync + ?Sized,
+{
+}
+
 /// Evaluates access independently of the underlying authorization strategy.
 pub trait Authorizer<P, R, C>: Send + Sync
 where
@@ -98,7 +102,7 @@ where
     C: Sync + ?Sized,
 {
     /// An evaluation failure, distinct from an explicit denial.
-    type Error: Send;
+    type Error: error::Error + Send + Sync + 'static;
 
     /// Returns an access decision, preserving operational failures as errors.
     fn check(
@@ -115,7 +119,7 @@ where
     C: Sync + ?Sized,
 {
     /// A policy evaluation failure.
-    type Error: Send;
+    type Error: error::Error + Send + Sync + 'static;
 
     /// Evaluates this rule without imposing policy-combination semantics.
     fn evaluate(

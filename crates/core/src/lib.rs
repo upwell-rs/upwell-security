@@ -1,9 +1,3 @@
-//! Transport-independent security contracts with no runtime or framework dependencies.
-//!
-//! Authentication establishes identities, identity resolution maps them to application
-//! principals, and authorization evaluates access. Sessions and data loading are optional
-//! capabilities. These contracts use static dispatch and return `Send` futures.
-
 #![doc = include_str!("../README.md")]
 
 pub mod authentication;

@@ -1,11 +1,15 @@
 //! Application identity and trusted authentication evidence.
 
-use std::future::Future;
+use std::error;
 
 /// An application entity whose access rights can be evaluated.
+///
+/// The identifier may be unsized, so a principal can expose a `str` it owns as
+/// `type Id = str`. Code that needs an owned identifier, a hash or a printable form
+/// states that bound where it needs it, such as `P::Id: ToOwned` or `P::Id: Hash`.
 pub trait Principal: Send + Sync {
     /// The application's principal identifier.
-    type Id: Clone + Eq + Send + Sync;
+    type Id: Eq + Send + Sync + ?Sized;
 
     /// Returns this principal's identifier.
     fn id(&self) -> &Self::Id;
@@ -28,7 +32,7 @@ pub trait IdentityResolver<I: Sync + ?Sized>: Send + Sync {
     /// The application entity associated with an identity.
     type Principal: Principal;
     /// A failure to resolve the identity, distinct from an absent mapping.
-    type Error: Send;
+    type Error: error::Error + Send + Sync + 'static;
 
     /// Returns `None` when the identity has no corresponding application principal.
     fn resolve(

@@ -1,7 +1,7 @@
 //! Checks downstream implementations, borrowing, and the public future guarantees.
 
 use std::convert::Infallible;
-use std::future::Future;
+use std::sync::Arc;
 
 use upwell_security_core::{
     AuthResult, AuthenticationEvidence, AuthenticationFlow, Authenticator, AuthorizationRequest,
@@ -115,10 +115,32 @@ impl SessionStore for Backend {
 
 fn assert_send<T: Send>(_: T) {}
 
+fn assert_spawnable<T: Future + Send + 'static>(_: T) {}
+
 fn authentication_future<A: Authenticator<str>>(
     authenticator: &A,
 ) -> impl Future<Output = Result<AuthResult<A::Identity>, A::Error>> + Send {
     authenticator.authenticate("credentials")
+}
+
+/// The shape a caller hands to a runtime's spawn: owned inputs and a shared backend.
+async fn spawnable_authentication<A: Authenticator<str>>(
+    authenticator: Arc<A>,
+    credentials: String,
+) {
+    let _ = authenticator.authenticate(&credentials).await;
+}
+
+/// Proves, for every authenticator rather than one fixture, that the future is spawnable.
+fn assert_any_authenticator_is_spawnable<A>(authenticator: Arc<A>)
+where
+    A: Authenticator<str> + 'static,
+    A::Identity: 'static,
+{
+    assert_spawnable(spawnable_authentication(
+        authenticator,
+        "credentials".to_owned(),
+    ));
 }
 
 fn flow_future<F: AuthenticationFlow>(flow: &F, input: F::Input) -> impl Future + Send {
@@ -134,16 +156,23 @@ fn downstream_async_implementations_produce_send_futures() {
     let action = DocumentAction::Read;
 
     let backend = Backend;
-    let request = || AuthorizationRequest::new(&principal, &action, &document, &());
+    let request = AuthorizationRequest::new(&principal, &action, &document, &());
 
     assert_send(authentication_future(&backend));
     assert_send(IdentityResolver::resolve(&backend, &identity));
     assert_send(DataResolver::resolve(&backend, "membership"));
-    assert_send(backend.check(request()));
-    assert_send(backend.evaluate(request()));
+    assert_send(backend.check(request));
+    assert_send(backend.evaluate(request));
     assert_send(backend.load("session"));
     assert_send(backend.save("session", &session));
     assert_send(backend.delete("session"));
+}
+
+#[test]
+fn generic_futures_can_be_moved_into_spawned_tasks() {
+    let backend = Arc::new(Backend);
+
+    assert_any_authenticator_is_spawnable(backend);
 }
 
 #[test]
@@ -159,6 +188,35 @@ fn evidence_and_authorization_borrow_application_types() {
     assert!(std::ptr::eq(request.resource, &document));
     assert!(matches!(request.action, DocumentAction::Read));
     assert_eq!(request.context, "tenant");
+}
+
+/// A principal whose identifier is a borrowed, unsized `str`.
+struct Named(String);
+
+impl Principal for Named {
+    type Id = str;
+
+    fn id(&self) -> &str {
+        &self.0
+    }
+}
+
+/// Code that keeps an identifier states the bound it needs at the use site.
+fn owned_id<P>(principal: &P) -> <P::Id as ToOwned>::Owned
+where
+    P: Principal,
+    P::Id: ToOwned,
+{
+    principal.id().to_owned()
+}
+
+#[test]
+fn principal_ids_may_be_sized_or_unsized() {
+    let account = Account(7);
+    let named = Named("ada".to_owned());
+
+    assert_eq!(owned_id(&account), 7);
+    assert_eq!(owned_id(&named), "ada");
 }
 
 #[test]

@@ -20,6 +20,10 @@ Core provides `Principal`, `AuthenticationEvidence`, `IdentityResolver`,
 `SessionStore`, and `DataResolver`. Small result enums distinguish credential
 rejection, flow continuation, authorization denial, and policy abstention.
 Backend errors remain `Result::Err`; missing records remain `Option::None`.
+Every contract's error is `std::error::Error + Send + Sync + 'static`, so adapters
+can keep it as the source of their own errors. `Principal::Id` requires only `Eq`,
+`Send` and `Sync` and may be unsized; code that stores, hashes or prints identifiers
+states that bound where it needs it.
 
 Async methods return `impl Future + Send`, and implementations can use `async fn`.
 Contracts use static dispatch, application-owned associated types, and borrowed
@@ -33,7 +37,8 @@ crypto, middleware, DI adapters, macros, permission strategies, or orchestrators
 in this slice. Flow state persistence and session rotation require explicit atomic
 semantics in a later design; `SessionStore` alone does not provide those guarantees.
 
-CI follows Upwell's format, Clippy, nextest, and separate doctest conventions.
+CI follows Upwell's format, Clippy, nextest, and separate doctest conventions,
+and runs cargo-deny against the policy in `deny.toml`.
 Tests run on Linux, macOS, and Windows; CI also checks the minimum Rust version,
 crate builds, documentation, and disabled default features. All tests belong to
 one nextest cohort until the suite warrants splitting it. No retries are enabled.

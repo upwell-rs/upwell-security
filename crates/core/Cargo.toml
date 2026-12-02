@@ -12,5 +12,8 @@ categories.workspace = true
 readme = "README.md"
 include = ["src/**", "tests/**", "README.md", "LICENSE", "Cargo.toml", "Cargo.lock"]
 
+[dev-dependencies]
+trybuild.workspace = true
+
 [lints]
 workspace = true

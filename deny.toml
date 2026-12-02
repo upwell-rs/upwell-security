@@ -1,0 +1,30 @@
+# cargo-deny policy. Run with `just deny` (`cargo deny check`).
+
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+yanked = "deny"
+
+[licenses]
+version = 2
+confidence-threshold = 0.9
+# Exactly the licenses in today's all-features tree; widen deliberately, not by default.
+allow = [
+    "Apache-2.0",
+]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# No OpenSSL anywhere in the tree (carried over from upwell): use rustls if TLS is ever needed.
+deny = [
+    { name = "openssl" },
+    { name = "openssl-sys" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-git = []

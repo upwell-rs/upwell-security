@@ -1,6 +1,6 @@
 //! Typed application and security data loading.
 
-use std::future::Future;
+use std::error;
 
 /// Loads one kind of data identified by an application-owned key type.
 ///
@@ -10,7 +10,7 @@ pub trait DataResolver<K: Sync + ?Sized>: Send + Sync {
     /// The data returned for a matching key.
     type Value: Send;
     /// A backend failure, distinct from a missing value.
-    type Error: Send;
+    type Error: error::Error + Send + Sync + 'static;
 
     /// Returns `None` when no value exists for this key.
     fn resolve(

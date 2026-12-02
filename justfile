@@ -7,15 +7,19 @@ fmt:
 fmt-check:
     cargo fmt --all -- --check
 
+# Clippy with every feature, warnings denied (the `cargo lint` alias CI runs).
 clippy:
-    cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+    cargo lint
 
 build:
     cargo build --workspace --all-targets --all-features --locked
 
-check: fmt-check clippy build
+check: fmt-check clippy build deny
     cargo check --workspace --all-targets --no-default-features --locked
     just docs
+
+deny:
+    cargo deny check
 
 docs:
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --all-features --no-deps --locked

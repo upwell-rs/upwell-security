@@ -2,7 +2,9 @@
 
 ## Role
 
-Dependency-free vocabulary for security implementations. Each capability is optional:
+Dependency-free vocabulary for security implementations. Authentication establishes
+identities, identity resolution maps them to application principals, and authorization
+evaluates access. Each capability, including sessions and data loading, is optional:
 
 | Module | Contracts |
 | --- | --- |
@@ -39,6 +41,8 @@ Core is the bottom of the dependency graph. It defines contracts and result type
 with no mechanism, policy composition, storage implementation, runtime, transport,
 cryptography, or framework integration. Errors remain distinct from rejection,
 denial, and missing data. Associated types preserve application-owned schemas.
+Every error type implements `std::error::Error` and is `Send + Sync + 'static`, so
+adapters can keep it as the source of their own errors.
 
 Authentication evidence is an application trust contract: implementing the trait
 does not validate arbitrary claims. Flow state and session records require their
@@ -47,3 +51,5 @@ own expiry, replay prevention, and atomic lifecycle rules in future implementati
 ## Feature flags
 
 None. Requires Rust 1.85 or newer. Licensed under Apache-2.0.
+
+This crate is pre-1.0: any minor version bump may break the API.

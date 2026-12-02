@@ -1,17 +1,20 @@
 # Contributing
 
-Use stable Rust with `rustfmt` and `clippy`, just 1.42.4, and cargo-nextest
-0.9.140. The minimum supported Rust version is 1.85.0 (the Rust 2024 floor).
+Use stable Rust with `rustfmt` and `clippy`, just 1.42.4, cargo-nextest
+0.9.140, and cargo-deny. The minimum supported Rust version is 1.85.0 (the Rust 2024 floor).
 
 ```sh
 rustup component add rustfmt clippy
 cargo install --locked just --version 1.42.4
 cargo install --locked cargo-nextest --version 0.9.140
+cargo install --locked cargo-deny
 just check
 just test-config
 just test
 ```
 
+`just check` runs formatting, `cargo lint` (the exact CI Clippy command, aliased in
+`.cargo/config.toml`), builds, `cargo deny check`, and documentation.
 `just test` runs nextest and then doctests. Doctests are separate because nextest
 does not execute them. The suite uses one cohort with no retries; introduce
 critical/extended cohorts and resource groups when actual tests warrant them.
@@ -22,7 +25,10 @@ The facade re-exports core. Add contracts to core without introducing runtime,
 transport, storage, or Upwell framework dependencies. New adapters should depend
 on core, and get their own crate when there is actual implementation to put there.
 Every crate needs a README explaining its role, usage, internal role, and features.
-Rust tests live in separate files. Document public items and keep async futures `Send`.
+Rust tests live in separate files; compile-fail cases go in `crates/core/tests/ui/`
+with trybuild `.stderr` snapshots (regenerate them with `TRYBUILD=overwrite`).
+Contract error types are `std::error::Error + Send + Sync + 'static`. Ask before
+adding a dependency, and keep `cargo deny check` passing. Document public items and keep async futures `Send`.
 
 Use Conventional Commits. Release-plz owns version bumps and generated changelogs.
 

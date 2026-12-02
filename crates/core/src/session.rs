@@ -1,6 +1,6 @@
 //! Optional session persistence, independent of authentication mechanisms.
 
-use std::future::Future;
+use std::error;
 
 /// Persists application-defined sessions without prescribing their lifecycle.
 ///
@@ -13,7 +13,7 @@ pub trait SessionStore: Send + Sync {
     /// The application's session record.
     type Session: Send + Sync;
     /// A persistence failure.
-    type Error: Send;
+    type Error: error::Error + Send + Sync + 'static;
 
     /// Loads a session, returning `None` when no usable record exists.
     fn load(

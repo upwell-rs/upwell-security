@@ -6,6 +6,8 @@ credential verifiers, authorization engines, session backends, or framework adap
 are implemented yet. See [the initial design](docs/architecture.md) and [REF.md](REF.md)
 for the direction.
 
+Both crates are pre-1.0: any minor version bump may break the API.
+
 ## Role
 
 `upwell-security` is the application-facing facade. Authentication, identity mapping,

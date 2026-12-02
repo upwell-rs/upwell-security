@@ -1,6 +1,6 @@
 //! Credential verification and interaction contracts, without concrete mechanisms.
 
-use std::future::Future;
+use std::error;
 
 /// The outcome of verifying credentials; backend failures are returned separately.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -18,7 +18,7 @@ pub trait Authenticator<C: Sync + ?Sized>: Send + Sync {
     /// The identity established by accepted credentials.
     type Identity: Send;
     /// An operational failure, distinct from rejected credentials.
-    type Error: Send;
+    type Error: error::Error + Send + Sync + 'static;
 
     /// Verifies credentials without prescribing a transport or session lifecycle.
     fn authenticate(
@@ -59,10 +59,10 @@ pub trait AuthenticationFlow: Send + Sync {
     /// The successful interaction's output.
     type Output: Send;
     /// An operational or protocol failure, distinct from rejection.
-    type Error: Send;
+    type Error: error::Error + Send + Sync + 'static;
 
     /// Advances an interaction by one step.
-    #[allow(
+    #[expect(
         clippy::type_complexity,
         reason = "State, challenge, output, and error are independent parts of the flow contract."
     )]
