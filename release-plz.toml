@@ -1,0 +1,11 @@
+[workspace]
+release_always = false
+publish_all_features = true
+
+[[package]]
+name = "upwell-security"
+version_group = "upwell-security"
+
+[[package]]
+name = "upwell-security-core"
+version_group = "upwell-security"

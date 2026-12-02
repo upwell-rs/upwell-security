@@ -1,14 +1,21 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
-}
+//! Transport-independent security contracts with no runtime or framework dependencies.
+//!
+//! Authentication establishes identities, identity resolution maps them to application
+//! principals, and authorization evaluates access. Sessions and data loading are optional
+//! capabilities. These contracts use static dispatch and return `Send` futures.
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+#![doc = include_str!("../README.md")]
 
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
-    }
-}
+pub mod authentication;
+pub mod authorization;
+pub mod data;
+pub mod identity;
+pub mod session;
+
+pub use authentication::{AuthResult, AuthenticationFlow, Authenticator, FlowResult};
+pub use authorization::{
+    AuthorizationRequest, Authorizer, Decision, Policy, PolicyEffect, Resource,
+};
+pub use data::DataResolver;
+pub use identity::{AuthenticationEvidence, IdentityResolver, Principal};
+pub use session::SessionStore;

@@ -1,0 +1,49 @@
+# upwell-security-core
+
+## Role
+
+Dependency-free vocabulary for security implementations. Each capability is optional:
+
+| Module | Contracts |
+| --- | --- |
+| `identity` | `Principal`, `AuthenticationEvidence`, `IdentityResolver` |
+| `authentication` | `Authenticator`, `AuthenticationFlow`, `AuthResult`, `FlowResult` |
+| `authorization` | `Resource`, `AuthorizationRequest`, `Authorizer`, `Policy`, `Decision`, `PolicyEffect` |
+| `session` | `SessionStore` |
+| `data` | `DataResolver` |
+
+## Usage
+
+Most applications use the [facade](../../README.md). Adapter authors can depend
+directly on this crate:
+
+```toml
+[dependencies]
+upwell-security-core = "0.1.0"
+```
+
+```rust
+use upwell_security_core::DataResolver;
+
+async fn load<R>(resolver: &R, key: &str) -> Result<Option<R::Value>, R::Error>
+where
+    R: DataResolver<str>,
+{
+    resolver.resolve(key).await
+}
+```
+
+## Internal role
+
+Core is the bottom of the dependency graph. It defines contracts and result types,
+with no mechanism, policy composition, storage implementation, runtime, transport,
+cryptography, or framework integration. Errors remain distinct from rejection,
+denial, and missing data. Associated types preserve application-owned schemas.
+
+Authentication evidence is an application trust contract: implementing the trait
+does not validate arbitrary claims. Flow state and session records require their
+own expiry, replay prevention, and atomic lifecycle rules in future implementations.
+
+## Feature flags
+
+None. Requires Rust 1.85 or newer. Licensed under Apache-2.0.

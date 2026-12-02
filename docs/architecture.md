@@ -1,0 +1,44 @@
+# Initial workspace design
+
+The first slice establishes the crate boundaries, contributor tooling, CI, and
+extension contracts described in `REF.md`. That document is a direction rather
+than a commitment to every proposed abstraction.
+
+The workspace has two publishable crates. `upwell-security-core` owns the shared
+vocabulary and has no dependencies. `upwell-security` is the application-facing
+facade and re-exports core. Internal dependencies have both paths and versions so
+Cargo can publish them. Both crates share Rust 2024, Rust 1.85 as the minimum
+supported version, Apache-2.0 licensing, and workspace lint settings.
+
+Alternatives considered were one crate for everything, and separate crates for
+each capability family. Keeping the existing facade/core split gives later
+adapters a small dependency without creating empty crates or feature switches.
+Capability families are modules until actual implementations justify a split.
+
+Core provides `Principal`, `AuthenticationEvidence`, `IdentityResolver`,
+`Authenticator`, `AuthenticationFlow`, `Resource`, `Authorizer`, `Policy`,
+`SessionStore`, and `DataResolver`. Small result enums distinguish credential
+rejection, flow continuation, authorization denial, and policy abstention.
+Backend errors remain `Result::Err`; missing records remain `Option::None`.
+
+Async methods return `impl Future + Send`, and implementations can use `async fn`.
+Contracts use static dispatch, application-owned associated types, and borrowed
+inputs. They require neither a runtime nor an HTTP framework. Applications and
+adapters establish trust; implementing `AuthenticationEvidence` is a semantic
+contract, not a type-level proof that credentials were verified.
+
+`AuthenticationFlow` describes a possible interaction but implements no flow.
+There are no authenticators, policies, session backends, tokens, credentials,
+crypto, middleware, DI adapters, macros, permission strategies, or orchestrators
+in this slice. Flow state persistence and session rotation require explicit atomic
+semantics in a later design; `SessionStore` alone does not provide those guarantees.
+
+CI follows Upwell's format, Clippy, nextest, and separate doctest conventions.
+Tests run on Linux, macOS, and Windows; CI also checks the minimum Rust version,
+crate builds, documentation, and disabled default features. All tests belong to
+one nextest cohort until the suite warrants splitting it. No retries are enabled.
+
+Release-plz maintains versions and changelogs. Releases keep the existing trusted
+publishing model, and the release workflow waits for CI on the same commit.
+Repository credentials, the first crates.io publication, and trusted publisher
+registration are external setup, documented in `CONTRIBUTING.md`.
