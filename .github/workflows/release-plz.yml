@@ -30,6 +30,10 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
+      - &track-master
+        # release-plz reads the branch and its upstream; a SHA checkout is detached.
+        name: Track master at the tested commit
+        run: git switch --force-create master && git branch --set-upstream-to=origin/master
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
       - name: Run release-plz
@@ -61,6 +65,7 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
+      - *track-master
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
       - name: Run release-plz

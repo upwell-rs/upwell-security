@@ -16,7 +16,7 @@ evaluates access. Each capability, including sessions and data loading, is optio
 
 ## Usage
 
-Most applications use the [facade](../../README.md). Adapter authors can depend
+Most applications use the [facade](https://docs.rs/upwell-security). Adapter authors can depend
 directly on this crate:
 
 ```toml

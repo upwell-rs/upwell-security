@@ -18,7 +18,8 @@ just test
 `just test` runs nextest and then doctests. Doctests are separate because nextest
 does not execute them. The suite uses one cohort with no retries; introduce
 critical/extended cohorts and resource groups when actual tests warrant them.
-CI runs these checks on Linux, macOS, and Windows and validates Rust 1.88.0.
+In CI, tests run on Linux, macOS, and Windows; formatting, Clippy, documentation,
+cargo-deny, builds, and the Rust 1.88.0 check run on Linux only.
 Run `just msrv` locally after installing it with `rustup toolchain install 1.88.0`.
 
 The facade re-exports core. Add contracts to core without introducing runtime,
