@@ -38,6 +38,8 @@ commit; the squash-merged PR title becomes the changelog entry.
 
 Releases run through [release-flow](https://github.com/retrokiller543/release-flow)
 (`.github/workflows/release.yml`, `release-plz.toml`); the README there describes the flow.
+The workflow publishes only from pushes to `master` or `release/**` that change
+`CHANGELOG.md`, so ordinary merges, even ones that touch `Cargo.toml`, start no run.
 `upwell-security` and `upwell-security-core` are released in lockstep, with one version, one
 changelog and one tag (`v<version>`).
 
