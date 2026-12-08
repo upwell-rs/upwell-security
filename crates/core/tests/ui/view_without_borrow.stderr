@@ -1,0 +1,71 @@
+error[E0277]: `Account` is not a `Principal`
+  --> tests/ui/view_without_borrow.rs:31:10
+   |
+31 |         .principal(&account)
+   |          ^^^^^^^^^ not a principal, nor a view of the principal this request expects
+   |
+help: the trait `Principal` is not implemented for `Account`
+  --> tests/ui/view_without_borrow.rs:14:1
+   |
+14 | struct Account {
+   | ^^^^^^^^^^^^^^
+   = note: implement `Principal` for `Account`, or implement `Borrow<P>` for it to pass it as a view of the principal `P`
+help: the trait `Principal` is implemented for `User`
+  --> tests/ui/view_without_borrow.rs:5:1
+   |
+ 5 | impl Principal for User {
+   | ^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `AuthorizationRequestBuilder::<'a, P, R, V, S>::principal`
+  --> src/authorization.rs
+   |
+   | #[bon::bon]
+...
+   |     P: Principal + ?Sized,
+   |        ^^^^^^^^^ required by this bound in `AuthorizationRequestBuilder::<'a, P, R, V, S>::principal`
+...
+   |         principal: &'a V,
+   |
+
+error[E0277]: `Account` is not a `Principal`
+  --> tests/ui/view_without_borrow.rs:30:55
+   |
+30 |     let _: AuthorizationRequest<'_, User, Document> = AuthorizationRequest::builder()
+   |                                                       ^^^^^^^^^^^^^^^^^^^^ not a principal, nor a view of the principal this request expects
+   |
+help: the trait `Principal` is not implemented for `Account`
+  --> tests/ui/view_without_borrow.rs:14:1
+   |
+14 | struct Account {
+   | ^^^^^^^^^^^^^^
+   = note: implement `Principal` for `Account`, or implement `Borrow<P>` for it to pass it as a view of the principal `P`
+help: the trait `Principal` is implemented for `User`
+  --> tests/ui/view_without_borrow.rs:5:1
+   |
+ 5 | impl Principal for User {
+   | ^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `AuthorizationRequest`
+  --> src/authorization.rs
+   |
+   | pub struct AuthorizationRequest<'a, P, R, C = ()>
+   | where
+   |     P: Principal + ?Sized,
+   |        ^^^^^^^^^ required by this bound in `AuthorizationRequest`
+
+error[E0599]: the method `action` exists for struct `AuthorizationRequestBuilder<'_, Account, _, Account, authorization::authorization_request_builder::SetPrincipal>`, but its trait bounds were not satisfied
+  --> tests/ui/view_without_borrow.rs:32:10
+   |
+14 | struct Account {
+   | -------------- doesn't satisfy `Account: Principal`
+...
+30 |     let _: AuthorizationRequest<'_, User, Document> = AuthorizationRequest::builder()
+31 |         .principal(&account)
+32 |         .action(&DocumentAction::Read)
+   |          ^^^^^^ method cannot be called due to unsatisfied trait bounds
+   |
+   = note: the following trait bounds were not satisfied:
+           `Account: Principal`
+note: the trait `Principal` must be implemented
+  --> src/identity.rs
+   |
+   | pub trait Principal: Send + Sync {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
