@@ -227,6 +227,12 @@ where
 
 /// Evaluates access independently of the underlying authorization strategy.
 ///
+/// The request carries an already-resolved principal. Authorizers may load
+/// permission data (roles, grants, relationships), for example through a
+/// [`DataResolver`](crate::DataResolver), but never resolve the principal:
+/// identity resolution happens before a request exists, in an
+/// [`IdentityResolver`](crate::IdentityResolver).
+///
 /// The context defaults to `()`, so `impl Authorizer<User, Document>` covers
 /// requests built without one.
 pub trait Authorizer<P, R, C = ()>: Send + Sync

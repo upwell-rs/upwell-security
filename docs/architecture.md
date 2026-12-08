@@ -26,6 +26,25 @@ can keep it as the source of their own errors. `Principal::Id` requires only `Eq
 `Send` and `Sync` and may be unsized; code that stores, hashes or prints identifiers
 states that bound where it needs it.
 
+## Request flow
+
+Access checks follow one flow, and the types enforce its order:
+
+1. An `Authenticator` or `AuthenticationFlow` verifies credentials and yields an
+   identity. Wrong credentials are `Rejected`, never an anonymous identity.
+2. An `IdentityResolver` turns the identity into the application's principal.
+   An unknown identity is `None`.
+3. The caller builds an `AuthorizationRequest` from the resolved principal (or a
+   `Borrow` view of it), the action, the resource and an optional context. The
+   request cannot be built from an identifier, so it cannot exist before step 2.
+4. An `Authorizer` decides. It may load permission data such as roles, grants or
+   relationships, but it never resolves the principal.
+
+A rejection, an unknown principal or a `Deny` stops the flow; only an explicit
+`Allow` grants access. Backend failures stay `Err` at every step. Conversions to an
+owned principal belong in step 2, and guests are a principal type the application
+defines.
+
 Async methods return `impl Future + Send`, and implementations can use `async fn`.
 Contracts use static dispatch, application-owned associated types, and borrowed
 inputs. They require neither a runtime nor an HTTP framework. Applications and
