@@ -1,7 +1,7 @@
 # Contributing
 
 Use stable Rust with `rustfmt` and `clippy`, just 1.42.4, cargo-nextest
-0.9.140, and cargo-deny. The minimum supported Rust version is 1.85.0 (the Rust 2024 floor).
+0.9.140, and cargo-deny. The minimum supported Rust version is 1.88.0, the floor of the `bon` builder crate.
 
 ```sh
 rustup component add rustfmt clippy
@@ -18,8 +18,8 @@ just test
 `just test` runs nextest and then doctests. Doctests are separate because nextest
 does not execute them. The suite uses one cohort with no retries; introduce
 critical/extended cohorts and resource groups when actual tests warrant them.
-CI runs these checks on Linux, macOS, and Windows and validates Rust 1.85.0.
-Run `just msrv` locally after installing it with `rustup toolchain install 1.85.0`.
+CI runs these checks on Linux, macOS, and Windows and validates Rust 1.88.0.
+Run `just msrv` locally after installing it with `rustup toolchain install 1.88.0`.
 
 The facade re-exports core. Add contracts to core without introducing runtime,
 transport, storage, or Upwell framework dependencies. New adapters should depend

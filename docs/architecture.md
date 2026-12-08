@@ -5,9 +5,10 @@ extension contracts described in `REF.md`. That document is a direction rather
 than a commitment to every proposed abstraction.
 
 The workspace has two publishable crates. `upwell-security-core` owns the shared
-vocabulary and has no dependencies. `upwell-security` is the application-facing
+vocabulary; its only dependency is `bon`, which derives typed builders such as
+`AuthorizationRequest::builder()`. `upwell-security` is the application-facing
 facade and re-exports core. Internal dependencies have both paths and versions so
-Cargo can publish them. Both crates share Rust 2024, Rust 1.85 as the minimum
+Cargo can publish them. Both crates share Rust 2024, Rust 1.88 as the minimum
 supported version, Apache-2.0 licensing, and workspace lint settings.
 
 Alternatives considered were one crate for everything, and separate crates for

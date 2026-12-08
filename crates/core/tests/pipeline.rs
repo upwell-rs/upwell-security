@@ -103,12 +103,12 @@ impl Resource for Document {
 /// Lets every user read, and only the owner delete.
 struct OwnerMayDelete;
 
-impl Authorizer<User, Document, ()> for OwnerMayDelete {
+impl Authorizer<User, Document> for OwnerMayDelete {
     type Error = KeyStoreError;
 
     async fn check(
         &self,
-        request: AuthorizationRequest<'_, User, Document, ()>,
+        request: AuthorizationRequest<'_, User, Document>,
     ) -> Result<Decision, KeyStoreError> {
         let decision = match request.action {
             DocumentAction::Read => Decision::Allow,
@@ -135,7 +135,7 @@ where
     A: Authenticator<str>,
     A::Identity: Sync,
     I: IdentityResolver<A::Identity>,
-    Z: Authorizer<I::Principal, R, ()>,
+    Z: Authorizer<I::Principal, R>,
     R: Resource,
 {
     let AuthResult::Authenticated(identity) = authenticator.authenticate(key).await? else {
@@ -146,7 +146,11 @@ where
         return Ok(Decision::Deny);
     };
 
-    let request = AuthorizationRequest::new(&principal, action, resource, &());
+    let request = AuthorizationRequest::builder()
+        .principal(&principal)
+        .action(action)
+        .resource(resource)
+        .build();
 
     Ok(authorizer.check(request).await?)
 }

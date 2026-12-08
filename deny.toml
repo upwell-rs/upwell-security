@@ -13,6 +13,10 @@ confidence-threshold = 0.9
 # Exactly the licenses in today's all-features tree; widen deliberately, not by default.
 allow = [
     "Apache-2.0",
+    # darling and strsim, which build bon's derive macros.
+    "MIT",
+    # unicode-ident, used by proc-macro2 for every proc-macro dependency.
+    "Unicode-3.0",
 ]
 
 [bans]

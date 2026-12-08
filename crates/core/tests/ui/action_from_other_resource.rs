@@ -26,5 +26,9 @@ enum AccountAction {
 }
 
 fn main() {
-    let _ = AuthorizationRequest::new(&User(1), &AccountAction::Delete, &Document, &());
+    let _ = AuthorizationRequest::builder()
+        .principal(&User(1))
+        .action(&AccountAction::Delete)
+        .resource(&Document)
+        .build();
 }

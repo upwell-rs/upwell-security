@@ -2,7 +2,7 @@
 
 ## Role
 
-Dependency-free vocabulary for security implementations. Authentication establishes
+Vocabulary for security implementations. Authentication establishes
 identities, identity resolution maps them to application principals, and authorization
 evaluates access. Each capability, including sessions and data loading, is optional:
 
@@ -48,8 +48,9 @@ Authentication evidence is an application trust contract: implementing the trait
 does not validate arbitrary claims. Flow state and session records require their
 own expiry, replay prevention, and atomic lifecycle rules in future implementations.
 
-## Feature flags
+## Dependencies and feature flags
 
-None. Requires Rust 1.85 or newer. Licensed under Apache-2.0.
+The only dependency is [bon](https://docs.rs/bon), which derives the typed
+builders. No feature flags. Requires Rust 1.88 or newer. Licensed under Apache-2.0.
 
 This crate is pre-1.0: any minor version bump may break the API.

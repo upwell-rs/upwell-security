@@ -1,6 +1,6 @@
 [package]
 name = "upwell-security-core"
-description = "Dependency-free identity, authentication, authorization, session, and data contracts"
+description = "Identity, authentication, authorization, session, and data contracts"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,6 +11,9 @@ keywords.workspace = true
 categories.workspace = true
 readme = "README.md"
 include = ["src/**", "tests/**", "README.md", "LICENSE", "Cargo.toml", "Cargo.lock"]
+
+[dependencies]
+bon.workspace = true
 
 [dev-dependencies]
 trybuild.workspace = true

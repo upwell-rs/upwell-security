@@ -1,8 +1,8 @@
 error[E0271]: type mismatch resolving `<Document as Resource>::Action == AccountAction`
-  --> tests/ui/action_from_other_resource.rs:29:13
+  --> tests/ui/action_from_other_resource.rs:31:10
    |
-29 |     let _ = AuthorizationRequest::new(&User(1), &AccountAction::Delete, &Document, &());
-   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ type mismatch resolving `<Document as Resource>::Action == AccountAction`
+31 |         .action(&AccountAction::Delete)
+   |          ^^^^^^ type mismatch resolving `<Document as Resource>::Action == AccountAction`
    |
 note: expected this to be `AccountAction`
   --> tests/ui/action_from_other_resource.rs:21:19

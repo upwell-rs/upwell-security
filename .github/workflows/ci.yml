@@ -93,13 +93,13 @@ jobs:
           if-no-files-found: error
 
   msrv:
-    name: Rust 1.85 (MSRV)
+    name: Rust 1.88 (MSRV)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@1.85.0
+      - uses: dtolnay/rust-toolchain@1.88.0
       - uses: Swatinem/rust-cache@v2
       - run: cargo check --workspace --all-targets --all-features --locked

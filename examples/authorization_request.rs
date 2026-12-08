@@ -45,7 +45,12 @@ fn main() {
         tenant: "example-org",
     };
 
-    let request = AuthorizationRequest::new(&account, &DocumentAction::Read, &document, &context);
+    let request = AuthorizationRequest::builder()
+        .principal(&account)
+        .action(&DocumentAction::Read)
+        .resource(&document)
+        .build()
+        .with_context(&context);
 
     println!(
         "Check {:?} on document {} in {} for account {} (request tenant: {})",

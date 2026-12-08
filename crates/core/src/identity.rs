@@ -7,6 +7,11 @@ use std::error;
 /// The identifier may be unsized, so a principal can expose a `str` it owns as
 /// `type Id = str`. Code that needs an owned identifier, a hash or a printable form
 /// states that bound where it needs it, such as `P::Id: ToOwned` or `P::Id: Hash`.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not a `Principal`",
+    label = "not a principal, nor a view of the principal this request expects",
+    note = "implement `Principal` for `{Self}`, or implement `Borrow<P>` for it to pass it as a view of the principal `P`"
+)]
 pub trait Principal: Send + Sync {
     /// The application's principal identifier.
     type Id: Eq + Send + Sync + ?Sized;

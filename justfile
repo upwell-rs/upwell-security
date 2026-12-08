@@ -37,4 +37,4 @@ test-config:
     cargo nextest show-config test-groups --workspace --all-features --locked --profile ci
 
 msrv:
-    cargo +1.85.0 check --workspace --all-targets --all-features --locked
+    cargo +1.88.0 check --workspace --all-targets --all-features --locked

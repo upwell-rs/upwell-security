@@ -1,5 +1,6 @@
 //! Checks downstream implementations, borrowing, and the public future guarantees.
 
+use std::borrow::Borrow;
 use std::convert::Infallible;
 use std::sync::Arc;
 
@@ -73,23 +74,23 @@ impl DataResolver<str> for Backend {
     }
 }
 
-impl Authorizer<Account, Document, ()> for Backend {
+impl Authorizer<Account, Document> for Backend {
     type Error = Infallible;
 
     async fn check(
         &self,
-        _request: AuthorizationRequest<'_, Account, Document, ()>,
+        _request: AuthorizationRequest<'_, Account, Document>,
     ) -> Result<Decision, Infallible> {
         Ok(Decision::Deny)
     }
 }
 
-impl Policy<Account, Document, ()> for Backend {
+impl Policy<Account, Document> for Backend {
     type Error = Infallible;
 
     async fn evaluate(
         &self,
-        _request: AuthorizationRequest<'_, Account, Document, ()>,
+        _request: AuthorizationRequest<'_, Account, Document>,
     ) -> Result<PolicyEffect, Infallible> {
         Ok(PolicyEffect::NotApplicable)
     }
@@ -156,7 +157,11 @@ fn downstream_async_implementations_produce_send_futures() {
     let action = DocumentAction::Read;
 
     let backend = Backend;
-    let request = AuthorizationRequest::new(&principal, &action, &document, &());
+    let request = AuthorizationRequest::builder()
+        .principal(&principal)
+        .action(&action)
+        .resource(&document)
+        .build();
 
     assert_send(authentication_future(&backend));
     assert_send(IdentityResolver::resolve(&backend, &identity));
@@ -182,12 +187,127 @@ fn evidence_and_authorization_borrow_application_types() {
     let action = DocumentAction::Read;
     let context = "tenant";
 
-    let request = AuthorizationRequest::new(evidence.principal(), &action, &document, context);
+    let request = AuthorizationRequest::builder()
+        .principal(evidence.principal())
+        .action(&action)
+        .resource(&document)
+        .build()
+        .with_context(context);
 
     assert_eq!(request.principal.id(), &7);
     assert!(std::ptr::eq(request.resource, &document));
     assert!(matches!(request.action, DocumentAction::Read));
     assert_eq!(request.context, "tenant");
+}
+
+/// A stored record of which `Account` is the security view.
+struct AccountRecord {
+    account: Account,
+    display_name: String,
+}
+
+impl Borrow<Account> for AccountRecord {
+    fn borrow(&self) -> &Account {
+        &self.account
+    }
+}
+
+/// A session view that shares the record with other requests.
+struct SessionView {
+    record: Arc<AccountRecord>,
+}
+
+impl Borrow<Account> for SessionView {
+    fn borrow(&self) -> &Account {
+        &self.record.account
+    }
+}
+
+/// Allows only account 7, so the test sees which principal arrived.
+struct OnlySeven;
+
+impl Authorizer<Account, Document> for OnlySeven {
+    type Error = Infallible;
+
+    async fn check(
+        &self,
+        request: AuthorizationRequest<'_, Account, Document>,
+    ) -> Result<Decision, Infallible> {
+        Ok(if *request.principal.id() == 7 {
+            Decision::Allow
+        } else {
+            Decision::Deny
+        })
+    }
+}
+
+/// Polls a future that never waits.
+fn ready<F: Future>(future: F) -> F::Output {
+    let mut future = std::pin::pin!(future);
+    let mut context = std::task::Context::from_waker(std::task::Waker::noop());
+
+    match future.as_mut().poll(&mut context) {
+        std::task::Poll::Ready(output) => output,
+        std::task::Poll::Pending => panic!("the fixture never waits"),
+    }
+}
+
+#[test]
+fn any_view_of_the_principal_reaches_the_authorizer() {
+    let record = Arc::new(AccountRecord {
+        account: Account(7),
+        display_name: "Ada".to_owned(),
+    });
+    let session = SessionView {
+        record: Arc::clone(&record),
+    };
+    let shared = Arc::new(Account(7));
+    let other = Account(8);
+    let action = DocumentAction::Read;
+
+    let decide = |request| ready(OnlySeven.check(request)).expect("infallible");
+
+    assert_eq!(record.display_name, "Ada");
+    assert_eq!(
+        decide(
+            AuthorizationRequest::builder()
+                .principal(&*record)
+                .action(&action)
+                .resource(&Document)
+                .build()
+        ),
+        Decision::Allow,
+    );
+    assert_eq!(
+        decide(
+            AuthorizationRequest::builder()
+                .principal(&session)
+                .action(&action)
+                .resource(&Document)
+                .build()
+        ),
+        Decision::Allow,
+    );
+    assert_eq!(
+        decide(
+            AuthorizationRequest::builder()
+                .principal(&shared)
+                .action(&action)
+                .resource(&Document)
+                .build()
+        ),
+        Decision::Allow,
+    );
+    assert_eq!(
+        decide(
+            AuthorizationRequest::builder()
+                .principal(&other)
+                .action(&action)
+                .resource(&Document)
+                .build()
+        ),
+        Decision::Deny,
+    );
 }
 
 /// A principal whose identifier is a borrowed, unsized `str`.

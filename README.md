@@ -49,7 +49,11 @@ impl Resource for Document {
 
 let account = Account(7);
 let document = Document;
-let request = AuthorizationRequest::new(&account, &DocumentAction::Read, &document, &());
+let request = AuthorizationRequest::builder()
+    .principal(&account)
+    .action(&DocumentAction::Read)
+    .resource(&document)
+    .build();
 
 assert_eq!(request.principal.id(), &7);
 ```
@@ -60,7 +64,7 @@ backend error. Callers must require an explicit allow before granting access.
 
 ## Internal role
 
-The facade re-exports [upwell-security-core](crates/core/README.md), the dependency-free
+The facade re-exports [upwell-security-core](crates/core/README.md), the minimal
 vocabulary that future mechanism, storage, and framework adapters can build on.
 Async contracts return `Send` futures and use static dispatch. Implementations may
 use `async fn`; no executor is required merely to depend on either crate.
@@ -85,6 +89,6 @@ identity and grant no access.
 None. Both crates currently expose their contracts unconditionally and introduce
 no third-party dependencies, runtime, HTTP types, or Upwell DI dependency.
 
-Rust 1.85 or newer is required. See [CONTRIBUTING.md](CONTRIBUTING.md) for checks
+Rust 1.88 or newer is required. See [CONTRIBUTING.md](CONTRIBUTING.md) for checks
 and trusted publishing setup. Licensed under
 [Apache-2.0](https://github.com/upwell-rs/upwell-security/blob/master/LICENSE).
