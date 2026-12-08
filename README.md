@@ -91,5 +91,5 @@ third-party dependency is [bon](https://docs.rs/bon), which core uses for typed
 builders; there is no runtime, HTTP type, or Upwell DI dependency.
 
 Rust 1.88 or newer is required. See [CONTRIBUTING.md](https://github.com/upwell-rs/upwell-security/blob/master/CONTRIBUTING.md) for checks
-and trusted publishing setup. Licensed under
+and releases. Licensed under
 [Apache-2.0](https://github.com/upwell-rs/upwell-security/blob/master/LICENSE).

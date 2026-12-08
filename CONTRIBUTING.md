@@ -31,36 +31,32 @@ with trybuild `.stderr` snapshots (regenerate them with `TRYBUILD=overwrite`).
 Contract error types are `std::error::Error + Send + Sync + 'static`. Ask before
 adding a dependency, and keep `cargo deny check` passing. Document public items and keep async futures `Send`.
 
-Use Conventional Commits. Release-plz owns version bumps and generated changelogs.
+Use Conventional Commits. Merge pull requests by squash (or rebase), never with a merge
+commit; the squash-merged PR title becomes the changelog entry.
 
-## CI and releases
+## Releases
 
-CI runs for pull requests, pushes to `master`, and manual dispatches. Release-plz
-runs only after a successful push CI run on `master` and checks out that run's
-exact commit. No check is bypassed for release PRs. The release job has OIDC
-permission (`id-token: write`); the release PR job does not.
-New PR commits cancel obsolete PR checks, while push CI and publication runs are
-not grouped together, so a queued release commit cannot be discarded. Only
-release PR updates are serialized.
+Releases run through [release-flow](https://github.com/retrokiller543/release-flow)
+(`.github/workflows/release.yml`, `release-plz.toml`); the README there describes the flow.
+`upwell-security` and `upwell-security-core` are released in lockstep, with one version, one
+changelog and one tag (`v<version>`).
 
-Publishing uses crates.io trusted publishing, with no stored registry token:
+- **Generated changelog.** The release PR writes `CHANGELOG.md` from the conventional commits
+  since the last release; never edit it by hand. Write the PR title for a reader of the
+  changelog, with `!` for a breaking change.
+- **Versions.** The workspace stays at `0.0.0` until the first release, which runs *Release*
+  with `version: 0.1.0`: on `master` for a stable `0.1.0`, or on a release branch with `pre: pre`
+  for `0.1.0-pre.1`. Never edit the version by hand: the release PR sets it, and merging it
+  publishes.
+- **Pre-releases** (`X.Y.Z-pre.N`, `X.Y.Z-rc.N`) publish from a release branch named after
+  its content (`release/<topic>`). For the stable `X.Y.Z`, squash-merge the release branch into
+  `master` at its last pre-release: release-flow's `publish` then writes the changelog since
+  that pre-release, sets the stable version, folds the pre-releases' sections in, commits
+  `chore: release vX.Y.Z` to `master` and publishes it. Running *Release* on the release branch
+  with an empty `pre` first, to set the stable version there, works too.
+- **Secrets.** `CARGO_REGISTRY_TOKEN` (crates.io, publish-new and publish-update) and
+  `RELEASE_PLZ_TOKEN` (an upwell-rs organization secret: fine-grained, Contents and Pull
+  requests read and write, so release PRs trigger CI). If `master` is protected, let the
+  workflow's `GITHUB_TOKEN` push the stable release commit to it.
 
-1. Publish `upwell-security-core` and then `upwell-security` once using an authorized
-   crates.io account. New crate names cannot be bootstrapped through trusted publishing.
-2. In each crate's crates.io settings, register the trusted publisher for GitHub
-   owner `upwell-rs`, repository `upwell-security`, and workflow filename
-   `release-plz.yml`. The workflow currently uses no GitHub environment.
-3. Release-plz requests a short-lived publishing token itself through OIDC.
-   Do not configure `CARGO_REGISTRY_TOKEN` or add a separate crates.io auth action.
-
-See [release-plz's trusted publishing instructions](https://release-plz.dev/docs/github/quickstart).
-The repository must have permission for GitHub Actions to create pull requests.
-Set `RELEASE_PLZ_TOKEN` to a repository-scoped GitHub App token or fine-grained PAT
-with contents and pull requests write access so release PRs trigger CI. This is a
-GitHub credential, not a registry publishing token. The workflow falls back to
-`GITHUB_TOKEN` if unset, but PRs created with that token do not trigger CI; required
-checks then need an explicit workflow run on the release branch's pull request.
-
-Branch protection and credentials are configured in GitHub, outside this scaffold.
-The owner reviews and merges release PRs. This setup does not publish any crates
-or change repository settings by itself.
+The owner runs *Release* and merges release PRs.

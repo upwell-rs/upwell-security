@@ -1,0 +1,84 @@
+# Releases through retrokiller543/release-flow (see release-plz.toml):
+# - Run this workflow by hand on a branch to open a release PR into it. `pre` is empty by default,
+#   for the stable X.Y.Z; on a release branch (release/<topic>) `pre: pre` gives X.Y.Z-pre.N.
+#   GitHub replaces an empty input with its default, so an empty `pre` is only expressible when
+#   empty is the default.
+# - Merging the release PR changes the version, and that push publishes a pre-release from the
+#   release branch. Squash-merging the release branch into master at its last pre-release releases
+#   the stable version: `publish` writes the changelog of the commits since that pre-release, sets
+#   the stable version, folds the pre-releases' sections in, commits `chore: release vX.Y.Z` to
+#   master with the GITHUB_TOKEN and publishes it. master's 0.0.0 means never released.
+# - Nothing else publishes or runs a job. Pushes to feature branches don't start this workflow, so
+#   adding a dependency doesn't either. On a release branch, `publish` runs only for the squash
+#   commit of a release PR: release-flow always titles it `chore: release <version>`. On master
+#   (stable versions only) every push to Cargo.toml is a release branch landing, so it runs there.
+#   publish still checks that the push changed the version before it publishes. Its own release
+#   commit on master is pushed with the GITHUB_TOKEN, so it starts no other run (nor CI).
+#
+# Toolchain: stable, not the MSRV. cargo-semver-checks reads the rustdoc JSON of the toolchain it
+# runs on and supports only a window of recent formats; CI still builds and tests the MSRV.
+#
+# Secrets:
+# - CARGO_REGISTRY_TOKEN: crates.io token with publish-new and publish-update.
+# - RELEASE_PLZ_TOKEN (an upwell-rs organization secret): fine-grained, Contents and Pull
+#   requests read and write. The built-in GITHUB_TOKEN's pushes and PRs don't trigger CI.
+name: Release
+
+on:
+  push:
+    branches: [master, "release/**"]
+    paths: [Cargo.toml]
+  workflow_dispatch:
+    inputs:
+      pre:
+        description: "Pre-release label (pre, rc, ...): publishes X.Y.Z-<label>.<n>. Empty for a stable release."
+        default: ""
+        type: string
+      version:
+        description: "X.Y.Z, when you know it (0.1.0 for the first release); empty lets release-plz choose"
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: >-
+      github.event_name == 'push' && github.repository_owner == 'upwell-rs' &&
+      (github.ref_name == github.event.repository.default_branch ||
+       startsWith(github.event.head_commit.message, 'chore: release '))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: retrokiller543/release-flow/publish@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cargo-registry-token: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+
+  release-pr:
+    if: github.event_name == 'workflow_dispatch' && github.repository_owner == 'upwell-rs'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: release-pr-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_PLZ_TOKEN }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: retrokiller543/release-flow/release-pr@v1
+        with:
+          pre: ${{ inputs.pre }}
+          version: ${{ inputs.version }}
+          github-token: ${{ secrets.RELEASE_PLZ_TOKEN }}

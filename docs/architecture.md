@@ -63,7 +63,8 @@ Tests run on Linux, macOS, and Windows; CI also checks the minimum Rust version,
 crate builds, documentation, and disabled default features. All tests belong to
 one nextest cohort until the suite warrants splitting it. No retries are enabled.
 
-Release-plz maintains versions and changelogs. Releases keep the existing trusted
-publishing model, and the release workflow waits for CI on the same commit.
-Repository credentials, the first crates.io publication, and trusted publisher
-registration are external setup, documented in `CONTRIBUTING.md`.
+Releases run through release-flow, as in vetter, aquifer and rupa: a release PR
+opened by hand on any branch, publishing when a merge changes the version.
+Pre-releases publish from release branches; the stable version publishes when a
+release branch is squash-merged into `master`. The workspace stays at `0.0.0` until
+the first release. `CONTRIBUTING.md` describes the steps and the secrets.
